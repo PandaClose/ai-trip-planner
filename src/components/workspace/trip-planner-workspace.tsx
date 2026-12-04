@@ -1,14 +1,43 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import { ChatPanel } from "@/components/chat/chat-panel";
+import { ChatPanel, type AccessStatus } from "@/components/chat/chat-panel";
 import { ItineraryPanel } from "@/components/itinerary/itinerary-panel";
 import { extractLatestItinerary } from "@/lib/ai/itinerary-state";
 import type { TripPlannerUIMessage } from "@/lib/ai/types";
 
 export function TripPlannerWorkspace() {
   const [selectedDay, setSelectedDay] = useState(1);
+  const [accessStatus, setAccessStatus] = useState<AccessStatus>("checking");
+
+  useEffect(() => {
+    let cancelled = false;
+    async function checkAccess() {
+      try {
+        const res = await fetch("/api/auth/status", { cache: "no-store" });
+        if (!res.ok) {
+          if (!cancelled) setAccessStatus("unlocked");
+          return;
+        }
+        const data = (await res.json()) as {
+          enabled?: boolean;
+          unlocked?: boolean;
+        };
+        if (!cancelled) {
+          setAccessStatus(
+            data.enabled && !data.unlocked ? "locked" : "unlocked"
+          );
+        }
+      } catch {
+        if (!cancelled) setAccessStatus("unlocked");
+      }
+    }
+    void checkAccess();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const {
     messages,
@@ -39,6 +68,8 @@ export function TripPlannerWorkspace() {
           messages={messages}
           status={status}
           error={error}
+          accessStatus={accessStatus}
+          onAccessUnlocked={() => setAccessStatus("unlocked")}
           onSendMessage={(text) => {
             void sendMessage({ text });
           }}

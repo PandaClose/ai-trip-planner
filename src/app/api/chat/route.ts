@@ -15,6 +15,7 @@ import {
   type AIProviderId,
 } from "@/lib/ai/providers";
 import { tripPlannerTools } from "@/lib/ai/tools";
+import { isRequestAuthorized } from "@/lib/auth/access-code";
 
 // 允许流式响应最长持续 60 秒（部署到 Vercel 等平台时避免默认 10s 超时）
 export const maxDuration = 60;
@@ -26,6 +27,13 @@ const MAX_TOOL_STEPS = 8;
 const isDev = process.env.NODE_ENV === "development";
 
 export async function POST(req: Request) {
+  // 访问码鉴权强拦截：未解锁的请求直接拒绝，绝不消耗任何大模型或第三方 API 额度
+  if (!isRequestAuthorized(req)) {
+    return new Response("请先输入访问码解锁后再使用 AI 对话功能", {
+      status: 401,
+    });
+  }
+
   let body: unknown;
   try {
     body = await req.json();

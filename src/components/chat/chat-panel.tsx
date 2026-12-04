@@ -11,6 +11,7 @@ import {
   Sparkles,
   Square,
 } from "lucide-react";
+import { AccessCodeBar } from "@/components/chat/access-code-bar";
 import { ChatMessage } from "@/components/chat/chat-message";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,10 +56,14 @@ function formatClientError(error: Error): string {
   return rawMessage || "请求失败，请稍后重试";
 }
 
+export type AccessStatus = "checking" | "locked" | "unlocked";
+
 interface ChatPanelProps {
   messages: TripPlannerUIMessage[];
   status: ChatStatus;
   error: Error | undefined;
+  accessStatus: AccessStatus;
+  onAccessUnlocked: () => void;
   onSendMessage: (text: string) => void;
   onRegenerate: () => void;
   onStop: () => void;
@@ -69,16 +74,21 @@ export function ChatPanel({
   messages,
   status,
   error,
+  accessStatus,
+  onAccessUnlocked,
   onSendMessage,
   onRegenerate,
   onStop,
   onClearError,
 }: ChatPanelProps) {
   const [input, setInput] = useState("");
+  const [lockHint, setLockHint] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const accessInputRef = useRef<HTMLInputElement>(null);
 
   const isBusy = status === "submitted" || status === "streaming";
+  const isLocked = accessStatus === "locked";
 
   // 消息更新或进入思考状态时自动滚动到底部
   useEffect(() => {
@@ -97,6 +107,11 @@ export function ChatPanel({
   }, [input]);
 
   const handleSend = (text: string) => {
+    if (isLocked) {
+      setLockHint("请先在下方输入访问码，解锁后即可体验示例问题与 AI 规划");
+      accessInputRef.current?.focus();
+      return;
+    }
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
     if (error) onClearError();
@@ -133,21 +148,25 @@ export function ChatPanel({
         </div>
         <span
           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-            status === "error"
-              ? "border-destructive/30 bg-destructive/10 text-destructive"
-              : "border-border/80 bg-card text-muted-foreground"
+            isLocked
+              ? "border-amber-500/30 bg-amber-50/80 text-amber-800"
+              : status === "error"
+                ? "border-destructive/30 bg-destructive/10 text-destructive"
+                : "border-border/80 bg-card text-muted-foreground"
           }`}
         >
           <span
             className={`size-1.5 rounded-full ${
-              status === "error"
-                ? "bg-destructive"
-                : isBusy
-                  ? "animate-pulse bg-primary"
-                  : "bg-emerald-500"
+              isLocked
+                ? "bg-amber-500"
+                : status === "error"
+                  ? "bg-destructive"
+                  : isBusy
+                    ? "animate-pulse bg-primary"
+                    : "bg-emerald-500"
             }`}
           />
-          {STATUS_LABEL[status] ?? status}
+          {isLocked ? "需输入访问码" : (STATUS_LABEL[status] ?? status)}
         </span>
       </div>
 
@@ -246,51 +265,67 @@ export function ChatPanel({
         <div ref={endRef} />
       </div>
 
-      {/* 底部输入区：悬浮白卡 + 自动撑高多行输入 */}
-      <form
-        onSubmit={handleSubmit}
-        className="shrink-0 border-t border-border/80 bg-card/85 px-4 pt-3 pb-3 backdrop-blur-md"
-      >
-        <div className="flex items-end gap-2 rounded-2xl border border-input bg-card px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/12">
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="输入目的地、天数、预算或偏好..."
-            className="min-h-[24px] flex-1 resize-none bg-transparent text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground/75"
-          />
+      {/* 底部输入区：未解锁时原地显示访问码解锁栏，解锁后无缝切回聊天输入框 */}
+      {isLocked ? (
+        <AccessCodeBar
+          inputRef={accessInputRef}
+          hint={lockHint}
+          onUnlocked={() => {
+            setLockHint(null);
+            onAccessUnlocked();
+          }}
+        />
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          className="shrink-0 border-t border-border/80 bg-card/85 px-4 pt-3 pb-3 backdrop-blur-md"
+        >
+          <div className="flex items-end gap-2 rounded-2xl border border-input bg-card px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/12">
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              disabled={accessStatus === "checking"}
+              placeholder={
+                accessStatus === "checking"
+                  ? "正在检查访问状态..."
+                  : "输入目的地、天数、预算或偏好..."
+              }
+              className="min-h-[24px] flex-1 resize-none bg-transparent text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground/75"
+            />
 
-          {isBusy ? (
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="destructive"
-              onClick={onStop}
-              aria-label="停止生成"
-              title="停止生成"
-              className="shrink-0 rounded-xl"
-            >
-              <Square className="size-3.5 fill-current" />
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              size="icon-sm"
-              disabled={!input.trim()}
-              aria-label="发送消息"
-              title="发送消息"
-              className="shrink-0 rounded-xl shadow-xs"
-            >
-              <Send className="size-3.5" />
-            </Button>
-          )}
-        </div>
-        <p className="mt-1.5 px-1 text-[11px] text-muted-foreground/80">
-          Enter 发送 · Shift + Enter 换行
-        </p>
-      </form>
+            {isBusy ? (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="destructive"
+                onClick={onStop}
+                aria-label="停止生成"
+                title="停止生成"
+                className="shrink-0 rounded-xl"
+              >
+                <Square className="size-3.5 fill-current" />
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                size="icon-sm"
+                disabled={!input.trim() || accessStatus === "checking"}
+                aria-label="发送消息"
+                title="发送消息"
+                className="shrink-0 rounded-xl shadow-xs"
+              >
+                <Send className="size-3.5" />
+              </Button>
+            )}
+          </div>
+          <p className="mt-1.5 px-1 text-[11px] text-muted-foreground/80">
+            Enter 发送 · Shift + Enter 换行
+          </p>
+        </form>
+      )}
     </div>
   );
 }
