@@ -81,9 +81,10 @@ export const MarkdownContent = memo(function MarkdownContent({
   content,
 }: MarkdownContentProps) {
   return (
-    <div className="text-sm text-foreground break-words">
+    <div className="text-[14px] leading-relaxed text-foreground break-words">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        // 关闭单波浪号删除线：避免中文里 “11~20℃ ... 12~18℃” 被 GFM 误解析为删除线
+        remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
         components={MARKDOWN_COMPONENTS}
       >
         {content}

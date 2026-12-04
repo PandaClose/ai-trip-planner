@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useChat } from "@ai-sdk/react";
+import type { ChatStatus } from "ai";
 import {
   AlertCircle,
   Loader2,
@@ -14,6 +14,7 @@ import {
 import { ChatMessage } from "@/components/chat/chat-message";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { TripPlannerUIMessage } from "@/lib/ai/types";
 
 const SAMPLE_PROMPTS = [
   {
@@ -54,21 +55,28 @@ function formatClientError(error: Error): string {
   return rawMessage || "请求失败，请稍后重试";
 }
 
-export function ChatPanel() {
+interface ChatPanelProps {
+  messages: TripPlannerUIMessage[];
+  status: ChatStatus;
+  error: Error | undefined;
+  onSendMessage: (text: string) => void;
+  onRegenerate: () => void;
+  onStop: () => void;
+  onClearError: () => void;
+}
+
+export function ChatPanel({
+  messages,
+  status,
+  error,
+  onSendMessage,
+  onRegenerate,
+  onStop,
+  onClearError,
+}: ChatPanelProps) {
   const [input, setInput] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
-
-  const {
-    messages,
-    sendMessage,
-    regenerate,
-    status,
-    stop,
-    error,
-    clearError,
-  } = useChat({
-    throttle: 50,
-  });
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const isBusy = status === "submitted" || status === "streaming";
 
@@ -77,18 +85,29 @@ export function ChatPanel() {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, status]);
 
+  // 输入框随内容自动撑高（最多 160px，超出后内部滚动）
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const maxHeight = 160;
+    const nextHeight = Math.min(el.scrollHeight, maxHeight);
+    el.style.height = `${nextHeight}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
+  }, [input]);
+
   const handleSend = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
-    if (error) clearError();
+    if (error) onClearError();
     setInput("");
-    void sendMessage({ text: trimmed });
+    onSendMessage(trimmed);
   };
 
   const handleRetry = () => {
     if (isBusy) return;
-    clearError();
-    void regenerate();
+    onClearError();
+    onRegenerate();
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -107,32 +126,47 @@ export function ChatPanel() {
   return (
     <div className="flex h-full flex-col bg-background">
       {/* 对话区顶栏 */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-b px-4">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <MessageSquare className="size-4 text-muted-foreground" />
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border/80 bg-card/85 px-4 backdrop-blur-md">
+        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <MessageSquare className="size-4 text-primary" />
           <span>行程对话</span>
         </div>
-        <Badge variant={status === "error" ? "destructive" : "outline"}>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+            status === "error"
+              ? "border-destructive/30 bg-destructive/10 text-destructive"
+              : "border-border/80 bg-card text-muted-foreground"
+          }`}
+        >
+          <span
+            className={`size-1.5 rounded-full ${
+              status === "error"
+                ? "bg-destructive"
+                : isBusy
+                  ? "animate-pulse bg-primary"
+                  : "bg-emerald-500"
+            }`}
+          />
           {STATUS_LABEL[status] ?? status}
-        </Badge>
+        </span>
       </div>
 
       {/* 消息流区域（独立滚动） */}
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
         {messages.length === 0 ? (
           <>
-            <div className="rounded-xl border bg-muted/40 p-4">
-              <div className="mb-2 flex items-center gap-2 text-sm font-medium">
+            <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-foreground">
                 <Sparkles className="size-4 text-primary" />
                 <span>你好，我是你的 AI 行程规划助手</span>
               </div>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                告诉我你的目的地、出行天数、预算和偏好；如果还没想全，也可以先告诉我大概想去哪，我会帮你一步步理清再出方案。
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
+                告诉我你的目的地、出行天数、预算和偏好；如果还没想全，也可以先说大概想去哪，我会帮你一步步理清再出方案。
               </p>
             </div>
 
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">
+            <div className="space-y-2.5">
+              <p className="px-0.5 text-xs font-medium text-muted-foreground">
                 试试这 3 个示例问题
               </p>
               <div className="flex flex-col gap-2">
@@ -142,10 +176,15 @@ export function ChatPanel() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => handleSend(item.prompt)}
-                    className="group flex flex-col items-start gap-1 rounded-xl border border-dashed bg-background px-3.5 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="group flex flex-col items-start gap-1.5 rounded-2xl border border-border/80 bg-card px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all hover:border-primary/40 hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <Badge variant="secondary">{item.tag}</Badge>
-                    <span className="text-sm text-muted-foreground group-hover:text-foreground">
+                    <Badge
+                      variant="secondary"
+                      className="rounded-md bg-primary/8 text-[11px] font-medium text-primary"
+                    >
+                      {item.tag}
+                    </Badge>
+                    <span className="text-[13px] leading-snug text-foreground/85 group-hover:text-foreground">
                       {item.prompt}
                     </span>
                   </button>
@@ -162,10 +201,10 @@ export function ChatPanel() {
         {/* 首字等待期（submitted）：展示思考中动画 */}
         {status === "submitted" && (
           <div className="flex items-center gap-2.5">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-foreground">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
               <Loader2 className="size-3.5 animate-spin" />
             </div>
-            <div className="rounded-2xl border bg-muted/40 px-3.5 py-2 text-sm text-muted-foreground">
+            <div className="rounded-2xl border border-border/80 bg-card px-3.5 py-2 text-sm text-muted-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
               正在思考行程方案...
             </div>
           </div>
@@ -175,7 +214,7 @@ export function ChatPanel() {
         {error && (
           <div
             role="alert"
-            className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-sm text-destructive"
+            className="space-y-2 rounded-2xl border border-destructive/30 bg-destructive/5 px-3.5 py-3 text-sm text-destructive"
           >
             <div className="flex items-start gap-2">
               <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -196,7 +235,7 @@ export function ChatPanel() {
                 type="button"
                 size="xs"
                 variant="ghost"
-                onClick={clearError}
+                onClick={onClearError}
               >
                 关闭
               </Button>
@@ -207,19 +246,20 @@ export function ChatPanel() {
         <div ref={endRef} />
       </div>
 
-      {/* 底部输入区 */}
+      {/* 底部输入区：悬浮白卡 + 自动撑高多行输入 */}
       <form
         onSubmit={handleSubmit}
-        className="shrink-0 border-t bg-background p-3"
+        className="shrink-0 border-t border-border/80 bg-card/85 px-4 pt-3 pb-3 backdrop-blur-md"
       >
-        <div className="flex items-end gap-2 rounded-xl border bg-muted/30 px-3 py-2 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
+        <div className="flex items-end gap-2 rounded-2xl border border-input bg-card px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/12">
           <textarea
+            ref={textareaRef}
             rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="输入目的地、天数、预算或偏好（Enter 发送，Shift+Enter 换行）..."
-            className="max-h-32 min-h-[24px] flex-1 resize-none bg-transparent text-sm leading-6 outline-none placeholder:text-muted-foreground"
+            placeholder="输入目的地、天数、预算或偏好..."
+            className="min-h-[24px] flex-1 resize-none bg-transparent text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground/75"
           />
 
           {isBusy ? (
@@ -227,9 +267,10 @@ export function ChatPanel() {
               type="button"
               size="icon-sm"
               variant="destructive"
-              onClick={() => void stop()}
+              onClick={onStop}
               aria-label="停止生成"
               title="停止生成"
+              className="shrink-0 rounded-xl"
             >
               <Square className="size-3.5 fill-current" />
             </Button>
@@ -240,11 +281,15 @@ export function ChatPanel() {
               disabled={!input.trim()}
               aria-label="发送消息"
               title="发送消息"
+              className="shrink-0 rounded-xl shadow-xs"
             >
-              <Send className="size-4" />
+              <Send className="size-3.5" />
             </Button>
           )}
         </div>
+        <p className="mt-1.5 px-1 text-[11px] text-muted-foreground/80">
+          Enter 发送 · Shift + Enter 换行
+        </p>
       </form>
     </div>
   );
