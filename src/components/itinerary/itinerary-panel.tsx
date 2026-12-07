@@ -9,12 +9,14 @@ interface ItineraryPanelProps {
   itineraryState: ItineraryWorkspaceState;
   selectedDay: number;
   onSelectDay: (day: number) => void;
+  onSelectPrompt?: (prompt: string) => void;
 }
 
 export function ItineraryPanel({
   itineraryState,
   selectedDay,
   onSelectDay,
+  onSelectPrompt,
 }: ItineraryPanelProps) {
   return (
     <div className="flex h-full flex-col bg-background">
@@ -36,6 +38,7 @@ export function ItineraryPanel({
             generatingTitle={itineraryState.generatingTitle}
             selectedDay={selectedDay}
             onSelectDay={onSelectDay}
+            onSelectPrompt={onSelectPrompt}
           />
         </ErrorBoundary>
       </div>

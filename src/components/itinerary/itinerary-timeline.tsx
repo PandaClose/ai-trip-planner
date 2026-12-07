@@ -21,6 +21,7 @@ interface ItineraryTimelineProps {
   generatingTitle: string | null;
   selectedDay: number;
   onSelectDay: (day: number) => void;
+  onSelectPrompt?: (prompt: string) => void;
 }
 
 function formatShortDate(date?: string | null): string | null {
@@ -161,6 +162,7 @@ export function ItineraryTimeline({
   generatingTitle,
   selectedDay,
   onSelectDay,
+  onSelectPrompt,
 }: ItineraryTimelineProps) {
   // 1. 首次生成中（尚无旧行程）：展示加载骨架
   if (!result && isGenerating) {
@@ -191,7 +193,7 @@ export function ItineraryTimeline({
 
   // 2. 初始空态：尚未生成任何行程
   if (!result) {
-    return <DayCardPlaceholder />;
+    return <DayCardPlaceholder onSelectPrompt={onSelectPrompt} />;
   }
 
   const { itinerary, summary } = result;
@@ -200,7 +202,7 @@ export function ItineraryTimeline({
   const activeDay = days.find((day) => day.day === selectedDay) ?? days[0];
 
   if (!activeDay) {
-    return <DayCardPlaceholder />;
+    return <DayCardPlaceholder onSelectPrompt={onSelectPrompt} />;
   }
 
   const activeItems = Array.isArray(activeDay.items) ? activeDay.items : [];

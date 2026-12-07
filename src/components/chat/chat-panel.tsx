@@ -8,29 +8,13 @@ import {
   MessageSquare,
   RotateCcw,
   Send,
-  Sparkles,
   Square,
 } from "lucide-react";
 import { AccessCodeBar } from "@/components/chat/access-code-bar";
+import { ChatEmptyState } from "@/components/chat/chat-empty-state";
 import { ChatMessage } from "@/components/chat/chat-message";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { TripPlannerUIMessage } from "@/lib/ai/types";
-
-const SAMPLE_PROMPTS = [
-  {
-    tag: "只说目的地 · 体验追问",
-    prompt: "下周想去成都玩",
-  },
-  {
-    tag: "信息齐全 · 直接出攻略",
-    prompt: "成都 2 天，预算 1500，喜欢美食和看大熊猫",
-  },
-  {
-    tag: "亲子预算 · 定制行程",
-    prompt: "帮我规划杭州 3 天 2 晚亲子游，预算 3000 元，节奏轻松一点",
-  },
-];
 
 const STATUS_LABEL: Record<string, string> = {
   ready: "已连接 DeepSeek",
@@ -176,44 +160,7 @@ export function ChatPanel({
       {/* 消息流区域（独立滚动） */}
       <div className="flex-1 space-y-3.5 overflow-y-auto px-3 py-3.5 sm:space-y-4 sm:px-4 sm:py-4">
         {messages.length === 0 ? (
-          <>
-            <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-              <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Sparkles className="size-4 text-primary" />
-                <span>你好，我是你的 AI 行程规划助手</span>
-              </div>
-              <p className="text-[13px] leading-relaxed text-muted-foreground">
-                告诉我你的目的地、出行天数、预算和偏好；如果还没想全，也可以先说大概想去哪，我会帮你一步步理清再出方案。
-              </p>
-            </div>
-
-            <div className="space-y-2.5">
-              <p className="px-0.5 text-xs font-medium text-muted-foreground">
-                试试这 3 个示例问题
-              </p>
-              <div className="flex flex-col gap-2">
-                {SAMPLE_PROMPTS.map((item) => (
-                  <button
-                    key={item.prompt}
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => handleSend(item.prompt)}
-                    className="group flex flex-col items-start gap-1.5 rounded-2xl border border-border/80 bg-card px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-all hover:border-primary/40 hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Badge
-                      variant="secondary"
-                      className="rounded-md bg-primary/8 text-[11px] font-medium text-primary"
-                    >
-                      {item.tag}
-                    </Badge>
-                    <span className="text-[13px] leading-snug text-foreground/85 group-hover:text-foreground">
-                      {item.prompt}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </>
+          <ChatEmptyState disabled={isBusy} onSelectPrompt={handleSend} />
         ) : (
           messages.map((message) => (
             <ChatMessage

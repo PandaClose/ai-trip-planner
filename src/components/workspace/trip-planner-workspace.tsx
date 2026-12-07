@@ -78,6 +78,14 @@ export function TripPlannerWorkspace() {
     }
   };
 
+  const handleSelectSampleFromItinerary = (prompt: string) => {
+    setMobileTab("chat");
+    if (accessStatus !== "unlocked") return;
+    if (status === "submitted" || status === "streaming") return;
+    if (error) clearError();
+    void sendMessage({ text: prompt });
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* 移动端专属分段切换栏（< lg 显示，桌面端隐藏） */}
@@ -180,6 +188,7 @@ export function TripPlannerWorkspace() {
             itineraryState={itineraryState}
             selectedDay={selectedDay}
             onSelectDay={setSelectedDay}
+            onSelectPrompt={handleSelectSampleFromItinerary}
           />
         </section>
       </main>
