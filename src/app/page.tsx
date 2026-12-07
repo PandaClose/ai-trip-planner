@@ -3,7 +3,7 @@ import { TripPlannerWorkspace } from "@/components/workspace/trip-planner-worksp
 
 export default function Home() {
   return (
-    <div className="flex min-h-dvh flex-col bg-background lg:h-dvh lg:overflow-hidden">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <Header />
       <TripPlannerWorkspace />
     </div>

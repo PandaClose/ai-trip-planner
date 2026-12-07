@@ -64,6 +64,7 @@ interface ChatPanelProps {
   error: Error | undefined;
   accessStatus: AccessStatus;
   onAccessUnlocked: () => void;
+  onViewItinerary?: () => void;
   onSendMessage: (text: string) => void;
   onRegenerate: () => void;
   onStop: () => void;
@@ -76,6 +77,7 @@ export function ChatPanel({
   error,
   accessStatus,
   onAccessUnlocked,
+  onViewItinerary,
   onSendMessage,
   onRegenerate,
   onStop,
@@ -140,11 +142,12 @@ export function ChatPanel({
 
   return (
     <div className="flex h-full flex-col bg-background">
-      {/* 对话区顶栏 */}
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border/80 bg-card/85 px-4 backdrop-blur-md">
-        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <MessageSquare className="size-4 text-primary" />
-          <span>行程对话</span>
+      {/* 对话区顶栏（移动端已有分段 Tab，这里保留精简状态栏） */}
+      <div className="flex h-10 shrink-0 items-center justify-between border-b border-border/80 bg-card/85 px-3.5 backdrop-blur-md lg:h-12 lg:px-4">
+        <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground lg:text-sm lg:text-foreground">
+          <MessageSquare className="hidden size-4 text-primary lg:block" />
+          <span className="lg:hidden">对话状态</span>
+          <span className="hidden lg:inline">行程对话</span>
         </div>
         <span
           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
@@ -171,7 +174,7 @@ export function ChatPanel({
       </div>
 
       {/* 消息流区域（独立滚动） */}
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      <div className="flex-1 space-y-3.5 overflow-y-auto px-3 py-3.5 sm:space-y-4 sm:px-4 sm:py-4">
         {messages.length === 0 ? (
           <>
             <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
@@ -213,7 +216,11 @@ export function ChatPanel({
           </>
         ) : (
           messages.map((message) => (
-            <ChatMessage key={message.id} message={message} />
+            <ChatMessage
+              key={message.id}
+              message={message}
+              onViewItinerary={onViewItinerary}
+            />
           ))
         )}
 
@@ -278,9 +285,9 @@ export function ChatPanel({
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="shrink-0 border-t border-border/80 bg-card/85 px-4 pt-3 pb-3 backdrop-blur-md"
+          className="shrink-0 border-t border-border/80 bg-card/90 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:px-4 sm:pt-3"
         >
-          <div className="flex items-end gap-2 rounded-2xl border border-input bg-card px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/12">
+          <div className="flex items-end gap-2 rounded-2xl border border-input bg-card px-3 py-2 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-primary/12 sm:px-3.5 sm:py-2.5">
             <textarea
               ref={textareaRef}
               rows={1}
@@ -293,7 +300,7 @@ export function ChatPanel({
                   ? "正在检查访问状态..."
                   : "输入目的地、天数、预算或偏好..."
               }
-              className="min-h-[24px] flex-1 resize-none bg-transparent text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground/75"
+              className="min-h-[24px] flex-1 resize-none bg-transparent text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground/75 sm:text-sm"
             />
 
             {isBusy ? (
@@ -321,7 +328,7 @@ export function ChatPanel({
               </Button>
             )}
           </div>
-          <p className="mt-1.5 px-1 text-[11px] text-muted-foreground/80">
+          <p className="mt-1.5 hidden px-1 text-[11px] text-muted-foreground/80 sm:block">
             Enter 发送 · Shift + Enter 换行
           </p>
         </form>

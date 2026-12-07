@@ -264,11 +264,11 @@ export function ItineraryTimeline({
           </div>
         </div>
 
-        {/* 按天切换 Tabs */}
+        {/* 按天切换 Tabs（移动端支持横向平滑滚动，不挤压换行） */}
         <div
           role="tablist"
           aria-label="按天切换行程"
-          className="mt-3.5 flex flex-wrap gap-1.5 border-t border-border/60 pt-3"
+          className="mt-3.5 flex flex-nowrap gap-1.5 overflow-x-auto border-t border-border/60 pt-3 pb-0.5 sm:flex-wrap"
         >
           {days.map((day, idx) => {
             const dayNum = getSafeNumber(day.day, idx + 1);
@@ -283,7 +283,7 @@ export function ItineraryTimeline({
                 aria-selected={isSelected}
                 onClick={() => onSelectDay(dayNum)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all",
+                  "inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all",
                   isSelected
                     ? "bg-primary text-primary-foreground shadow-xs"
                     : "bg-muted/70 text-muted-foreground hover:bg-accent hover:text-foreground"

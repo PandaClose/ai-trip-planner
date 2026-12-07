@@ -58,7 +58,7 @@ export function AccessCodeBar({
       onSubmit={(e) => {
         void handleSubmit(e);
       }}
-      className="shrink-0 border-t border-border/80 bg-card/90 px-4 pt-3 pb-3 backdrop-blur-md"
+      className="shrink-0 border-t border-border/80 bg-card/90 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:px-4"
     >
       <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-foreground">
         <Lock className="size-3.5 text-primary" />
@@ -78,7 +78,7 @@ export function AccessCodeBar({
           placeholder="请输入体验访问码..."
           autoComplete="off"
           disabled={submitting}
-          className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/75"
+          className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground/75 sm:text-sm"
         />
         <Button
           type="submit"

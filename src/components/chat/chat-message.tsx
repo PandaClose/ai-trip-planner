@@ -11,10 +11,12 @@ import { cn } from "@/lib/utils";
 
 interface ChatMessageProps {
   message: TripPlannerUIMessage;
+  onViewItinerary?: () => void;
 }
 
 export const ChatMessage = memo(function ChatMessage({
   message,
+  onViewItinerary,
 }: ChatMessageProps) {
   const isUser = message.role === "user";
 
@@ -33,7 +35,7 @@ export const ChatMessage = memo(function ChatMessage({
         <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">
           <User className="size-3.5" />
         </div>
-        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-primary px-3.5 py-2.5 text-sm text-primary-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+        <div className="max-w-[88%] rounded-2xl rounded-tr-sm bg-primary px-3.5 py-2.5 text-sm text-primary-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] sm:max-w-[85%]">
           <p className="whitespace-pre-wrap leading-relaxed break-words">
             {userText}
           </p>
@@ -71,7 +73,7 @@ export const ChatMessage = memo(function ChatMessage({
 
       <div
         className={cn(
-          "min-w-0 max-w-[88%] flex-1 space-y-2.5 rounded-2xl rounded-tl-sm border border-border/80 bg-card px-4 py-3 text-sm text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+          "min-w-0 max-w-[92%] flex-1 space-y-2.5 rounded-2xl rounded-tl-sm border border-border/80 bg-card px-3 py-2.5 text-sm text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:max-w-[88%] sm:px-4 sm:py-3"
         )}
       >
         {/* 按 message.parts 原始时间线顺序渲染：工具卡片与 Markdown 文本自然衔接 */}
@@ -86,7 +88,11 @@ export const ChatMessage = memo(function ChatMessage({
                 return null;
               }
               return (
-                <ToolItineraryStatus key={part.toolCallId} part={part} />
+                <ToolItineraryStatus
+                  key={part.toolCallId}
+                  part={part}
+                  onViewItinerary={onViewItinerary}
+                />
               );
             case "text":
               if (!part.text.trim()) return null;
